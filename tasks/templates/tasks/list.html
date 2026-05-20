@@ -1,0 +1,359 @@
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    background: linear-gradient(135deg, #eef3f8, #dfe9f3);
+    text-align: center;
+    min-height: 100vh;
+    color: #243447;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+}
+
+.user-text {
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.btn {
+    display: inline-block;
+    padding: 11px 18px;
+    border-radius: 12px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 500;
+    transition: 0.2s;
+}
+
+.btn-blue {
+    background: #5b9df9;
+    color: white;
+}
+
+.btn-blue:hover {
+    background: #4a8ae6;
+    transform: translateY(-2px);
+}
+
+.btn-delete {
+    background: #ff6b6b;
+    color: white;
+}
+
+.btn-delete:hover {
+    background: #f25757;
+}
+
+.logout-btn {
+    background: #5b9df9;
+    color: white;
+}
+
+h1 {
+    margin-top: 10px;
+    font-size: 42px;
+    font-weight: 600;
+}
+
+.card {
+    background: white;
+    width: 360px;
+    margin: 20px auto;
+    padding: 22px;
+    border-radius: 20px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.08);
+}
+
+.card h3 {
+    margin-top: 0;
+    font-size: 28px;
+}
+
+.streak {
+    font-size: 18px;
+    margin-bottom: 18px;
+    color: #5d6d7e;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.chart-box {
+    width: 80%;
+    max-width: 700px;
+    margin: 40px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+}
+.assistant-box {
+    width: 80%;
+    max-width: 700px;
+    margin: 40px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+}
+
+.assistant-title {
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: #4a8ae6;
+}
+
+.assistant-form {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+.assistant-input {
+    width: 70%;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid #dce6f2;
+    font-size: 16px;
+    outline: none;
+}
+
+.assistant-input:focus {
+    border-color: #5b9df9;
+}
+
+.assistant-response {
+    margin-top: 20px;
+    background: #eef4ff;
+    padding: 16px;
+    border-radius: 14px;
+    font-size: 16px;
+    color: #2c3e50;
+    white-space: pre-line;
+}
+</style>
+
+<div class="topbar">
+
+    {% if user.is_authenticated %}
+        <div class="user-text">
+            Hi {{ user.username }}
+        </div>
+
+        <form action="/logout/" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn logout-btn">
+                Logout
+            </button>
+        </form>
+
+    {% else %}
+        <div>
+            <a class="btn btn-blue" href="/login/">Login</a>
+            <a class="btn btn-blue" href="/register/">Register</a>
+        </div>
+    {% endif %}
+
+</div>
+
+<h1>
+
+{% if user.is_authenticated %}
+    My Habits
+{% else %}
+    Welcome to the Habit Check app! <br>
+    You need to registor or login
+{% endif %}
+
+</h1>
+
+{% if user.is_authenticated %}
+    <a class="btn btn-blue" href="/add/">
+        ➕ Add Habit
+    </a>
+{% endif %}
+
+{% for habit in habits %}
+<div class="card">
+
+    <h3>{{ habit.name }}</h3>
+
+    <div class="streak">
+        🔥 {{ habit.streak }} days
+    </div>
+
+    <p>
+    📅 Created:
+    {{ habit.created_at|date:"d M Y" }}
+</p>
+
+<p>
+    ✅ Last done:
+    {{ habit.last_done }}
+</p>
+
+    <div class="actions">
+
+        <a class="btn btn-blue" href="/done/{{ habit.id }}/">
+            ✔ Done
+        </a>
+
+        <a class="btn btn-delete" href="/delete/{{ habit.id }}/">
+            ✖ Delete
+        </a>
+
+    </div>
+
+</div>
+{% endfor %}
+
+
+{% if user.is_authenticated %}
+
+<div class="chart-box">
+
+    <h2>Weekly Activity</h2>
+
+    <canvas id="habitChart"></canvas>
+
+</div>
+
+{% endif %}
+
+{% if user.is_authenticated %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+const canvas = document.getElementById('habitChart');
+
+if (canvas) {
+
+    new Chart(canvas, {
+
+        type: 'bar',
+
+        data: {
+
+           labels: JSON.parse('{{ labels|safe }}'),
+
+            datasets: [{
+                label: 'Completed Habits',
+                data: JSON.parse('{{ data|safe }}'),
+                borderWidth: 1
+            }]
+        },
+
+        options: {
+
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+</script>
+
+{% endif %}
+
+{{ labels|json_script:"labels-data" }}
+{{ data|json_script:"chart-data" }}
+
+<script>
+
+const labels = JSON.parse(
+    document.getElementById('labels-data').textContent
+);
+
+const data = JSON.parse(
+    document.getElementById('chart-data').textContent
+);
+
+const ctx = document.getElementById('habitChart');
+
+new Chart(ctx, {
+
+    type: 'bar',
+
+    data: {
+
+        labels: labels,
+
+        datasets: [{
+            label: 'Completed Habits',
+            data: data,
+            borderWidth: 1
+        }]
+    },
+
+    options: {
+
+        responsive: true,
+
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+</script>
+
+{% if user.is_authenticated %}
+
+<div class="assistant-box">
+
+    <div class="assistant-title">
+        🤖 Habit Assistant
+    </div>
+
+    <form
+        method="POST"
+        action="/assistant/"
+        class="assistant-form"
+    >
+
+        {% csrf_token %}
+
+        <input
+            type="text"
+            name="message"
+            class="assistant-input"
+            placeholder="Ask something..."
+        >
+
+        <button type="submit" class="btn btn-blue">
+            Send
+        </button>
+
+    </form>
+
+    {% if bot_response %}
+        <div class="assistant-response">
+            {{ bot_response }}
+        </div>
+    {% endif %}
+
+</div>
+
+{% endif %}
+
+
